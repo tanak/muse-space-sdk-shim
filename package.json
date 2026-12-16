@@ -1,0 +1,19 @@
+{
+  "name": "@hatch/space-sdk",
+  "version": "0.0.0-local",
+  "description": "Local stand-in for @hatch/space-sdk so Muse Spaces can be typechecked and built outside the Muse VM. Not the official SDK; see README for scope and limitations.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./server.ts",
+    "./client": "./client.tsx",
+    "./build": "./build.ts",
+    "./fields": "./fields.ts"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "drizzle-orm": "^0.45.0",
+    "react": "^19.0.0",
+    "zod": "^4.0.0"
+  }
+}
