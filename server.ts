@@ -148,3 +148,5 @@ export function makeCtx(sqlite: Database): Ctx {
     },
   };
 }
+
+export type SpaceDb<S extends Record<string, unknown>> = BunSQLiteDatabase<S>;
