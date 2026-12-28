@@ -11,11 +11,23 @@ import type { z } from "zod";
 export type FieldProps = Record<string, string>;
 
 type FieldsFor<Req> = Req extends z.ZodTypeAny
-  ? { [F in keyof z.input<Req>]: FieldProps }
+  ? { [F in keyof z.input<Req>]: PropsFor<z.input<Req>[F]> }
   : never;
 
+// The real macro expands nested objects and array element fields too
+// (e.g. FIELDS.upsertDailyUsage.entries.kwh for an `entries` array).
+type PropsFor<T> = T extends ReadonlyArray<infer E>
+  ? { [K in keyof NonNullable<E>]: FieldProps }
+  : T extends Record<string, unknown>
+    ? { [K in keyof T]: PropsFor<T[K]> }
+    : FieldProps;
+
 export type ActionFields<M> = {
-  [K in keyof M]: M[K] extends { request: infer R } ? FieldsFor<R> : never;
+  [K in keyof M]: M[K] extends { request: infer R }
+    ? FieldsFor<R>
+    : M[K] extends (args: infer R) => unknown
+      ? { [F in keyof R]: PropsFor<R[F]> }
+      : never;
 };
 
 export function actionFields<M>(): ActionFields<M> {

@@ -8,7 +8,8 @@
     ".": "./server.ts",
     "./client": "./client.tsx",
     "./build": "./build.ts",
-    "./fields": "./fields.ts"
+    "./fields": "./fields.ts",
+    "./icons": "./icons.tsx"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.0.0",

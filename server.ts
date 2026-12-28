@@ -9,6 +9,7 @@
 // that throw; this package exists for typechecking and building.
 import { z } from "zod";
 import { drizzle, type BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { Database } from "bun:sqlite";
 
 export { z };
@@ -32,9 +33,57 @@ export interface PrivilegedContract<
   timeoutMs?: number;
 }
 
+// The real Ctx.db returns the runtime's Drizzle database, which also
+// exposes batch() (the libsql-style API several Spaces rely on). The
+// bun-sqlite driver type has no batch in its typings, so add it here.
+export type SpaceDb<
+  S extends Record<string, unknown> = Record<string, unknown>,
+> = BunSQLiteDatabase<S> & {
+  batch(items: ReadonlyArray<BatchItem<"sqlite">>): Promise<unknown>;
+};
+
+export interface ViewerOnBehalfOf {
+  museId: string;
+  role?: string;
+}
+
+// Identity of the caller, verified by the host. Absent entirely in
+// viewer-less invocations (the owner's own agent / scheduled tasks).
+export interface Viewer {
+  source: "local" | "peer" | "cloudflare";
+  isOwner: boolean;
+  museId?: string;
+  role?: string;
+  onBehalfOf?: ViewerOnBehalfOf;
+}
+
+export interface Inference {
+  complete<S extends z.ZodTypeAny>(
+    input: string | string[],
+    opts: { schema: S; timeout_secs?: number },
+  ): Promise<z.infer<S>>;
+  complete(
+    input: string | string[],
+    opts?: { timeout_secs?: number },
+  ): Promise<string>;
+}
+
+export interface Tool {
+  web_search(
+    query: string,
+    opts?: { language_code?: string; [key: string]: unknown },
+  ): Promise<{ content: string; [key: string]: unknown }>;
+}
+
 export interface Ctx {
-  db<S extends Record<string, unknown>>(): BunSQLiteDatabase<S>;
+  db<
+    S extends Record<string, unknown> = Record<string, unknown>,
+  >(): SpaceDb<S>;
   blobs: BlobStore;
+  viewer?: Viewer;
+  slug: string;
+  inference: Inference;
+  tool: Tool;
   invalidateQueries(): void;
   executePrivileged<C extends PrivilegedContract>(
     contract: C,
@@ -44,7 +93,10 @@ export interface Ctx {
     spawnTask(
       prompt: string,
       opts?: { dedupeKey?: string; expectsAction?: string },
-    ): Promise<{ ok: boolean; [key: string]: unknown }>;
+    ): Promise<
+      | { ok: true; [key: string]: unknown }
+      | { ok: false; error: string; [key: string]: unknown }
+    >;
   };
 }
 
@@ -120,6 +172,73 @@ export function definePrivilegedHandlers<
   };
 }
 
+// --- Background refresh helpers -------------------------------------
+// The real SDK tracks long-running refreshes (agent investigations) in
+// host-side storage keyed by the caller-supplied key. Only the types
+// matter outside Muse; every call throws.
+
+export const refreshStatusSchema = z.object({
+  running: z.boolean(),
+  late: z.boolean(),
+  asOf: z.string().nullable(),
+  attemptedAt: z.string().nullable(),
+  error: z.string().nullable(),
+});
+
+export type RefreshStatus = z.infer<typeof refreshStatusSchema>;
+
+function notAvailable(what: string): never {
+  throw new Error(
+    `@hatch/space-sdk shim: ${what} is not available outside Muse`,
+  );
+}
+
+export function refreshStatus(
+  _ctx: Ctx,
+  _key: string,
+): Promise<RefreshStatus> {
+  return notAvailable("refreshStatus");
+}
+
+export function refreshData<T>(
+  _ctx: Ctx,
+  _key: string,
+  _opts: {
+    label: string;
+    timeoutMs?: number;
+    fetch: (signal: AbortSignal) => Promise<T>;
+    save: (items: T) => Promise<void> | void;
+  },
+): Promise<RefreshStatus> {
+  return notAvailable("refreshData");
+}
+
+export function startBackgroundRefresh(
+  _ctx: Ctx,
+  _key: string,
+  _opts: {
+    message: string;
+    expectsAction?: string;
+    label?: string;
+    timeoutMs?: number;
+  },
+): Promise<RefreshStatus> {
+  return notAvailable("startBackgroundRefresh");
+}
+
+export function finishBackgroundRefresh<D>(
+  _ctx: Ctx,
+  _key: string,
+  _opts: {
+    data: D;
+    isEmpty?: (data: D) => boolean;
+    label?: string;
+    save: (data: D) => Promise<unknown> | unknown;
+  },
+): Promise<void> {
+  return notAvailable("finishBackgroundRefresh");
+}
+
 // Minimal runtime context for local experiments. Only db() really
 // works; everything that requires the Muse host throws so misuse
 // fails loudly instead of silently doing nothing.
@@ -146,7 +265,13 @@ export function makeCtx(sqlite: Database): Ctx {
     agent: {
       spawnTask: unimplemented("agent.spawnTask") as Ctx["agent"]["spawnTask"],
     },
+    viewer: undefined,
+    slug: "local-dev",
+    inference: {
+      complete: unimplemented("inference.complete") as Ctx["inference"]["complete"],
+    },
+    tool: {
+      web_search: unimplemented("tool.web_search") as Ctx["tool"]["web_search"],
+    },
   };
 }
-
-export type SpaceDb<S extends Record<string, unknown>> = BunSQLiteDatabase<S>;

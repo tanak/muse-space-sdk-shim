@@ -65,6 +65,47 @@ export const spaceQueryClient = new QueryClient({
   },
 });
 
+// Failure-notice text customization used by several Spaces' App.tsx.
+// Stored for parity with the real client; the shim's createActionClient
+// does not consult it.
+let failureNoticeText:
+  | ((error: unknown, message: string) => string)
+  | undefined;
+
+export function setFailureNoticeText(
+  fn: (error: unknown, message: string) => string,
+): void {
+  failureNoticeText = fn;
+}
+
+export function failureNoticeTextOr(
+  error: unknown,
+  message: string,
+): string {
+  return failureNoticeText ? failureNoticeText(error, message) : message;
+}
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+export function RefreshStatusLine(_props: {
+  status?: {
+    running?: boolean;
+    late?: boolean;
+    asOf?: string | null;
+    [key: string]: unknown;
+  } | null;
+  mutation?: { isPending?: boolean; error?: unknown };
+  locale?: string;
+  className?: string;
+  text?: Record<string, string>;
+}): null {
+  return null;
+}
+
 export function SafeAreaTopScrim({
   backgroundColor,
 }: {

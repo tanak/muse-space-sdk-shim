@@ -43,18 +43,24 @@ tanak/thread-audio-player）で実際に使われていた面を実装してい�
 サーバー (`@hatch/space-sdk`):
 - `z`（zodの再エクスポート）
 - `defineAction` / `ActionDef` / `ActionsModule` / `Ctx`
-- `Ctx.db<S>()` — 本物のDrizzle `BunSQLiteDatabase<S>` を返す
+- `Ctx.db<S>()` — 本物のDrizzle `BunSQLiteDatabase<S>` を返し、`batch()` も型に含む
 - `Ctx.blobs` — `getUrl` / `put` / `delete`
+- `Ctx.viewer` / `Ctx.slug` / `Ctx.inference.complete` / `Ctx.tool.web_search`
 - `Ctx.invalidateQueries()`
 - `Ctx.executePrivileged(contract, args)`
 - `Ctx.agent.spawnTask(prompt, opts?)`
 - `definePrivilegedContracts` / `definePrivilegedHandlers`
+- `refreshStatusSchema` / `refreshStatus` / `refreshData` / `startBackgroundRefresh` / `finishBackgroundRefresh`（型のみ、実行時スタブ）
 
 クライアント (`@hatch/space-sdk/client`):
 - `createActionClient` — `./actions` へPOSTするProxy
 - `ApiRequest` / `ApiResponse` — zod input/outputを保持
 - `spaceQueryClient`
 - `SafeAreaTopScrim`
+- `setFailureNoticeText` / `bytesToBase64` / `RefreshStatusLine`
+
+アイコン (`@hatch/space-sdk/icons`):
+- `Icon` / `IconGlyph` — `viewBox` と `paths` を持つプレーンなデータのグリフをSVGで描く
 
 その他:
 - `@hatch/space-sdk/fields` の `actionFields` — 型のみ保持。
@@ -74,6 +80,7 @@ tanak/thread-audio-player）で実際に使われていた面を実装してい�
 このシムを差し替えて型チェック＋ビルドが通ることを実証済みのスペース:
 - tanak/thread-audio-player — typecheck / build（server+client）通過
 - tangentstorm/muse-gtd — typecheck通過（特権契約を使用）
+- tanak/muse-spaces の12スペース全部 — typecheck通過（GitHub Actionsでも実行）
 
 Doctor-Hand/Muse-Job-Hunter でも `ctx.agent.spawnTask` の使用箇所は
 型が通り、残るエラーは未使用importとハンドラ戻り値の不一致（いずれも
