@@ -55,6 +55,7 @@ export interface Viewer {
   museId?: string;
   role?: string;
   onBehalfOf?: ViewerOnBehalfOf;
+  delegate?: string;
 }
 
 export interface Inference {
@@ -183,6 +184,14 @@ export const refreshStatusSchema = z.object({
   asOf: z.string().nullable(),
   attemptedAt: z.string().nullable(),
   error: z.string().nullable(),
+  items: z.record(
+    z.string(),
+    z.object({
+      asOf: z.string().nullable(),
+      attemptedAt: z.string().nullable().optional(),
+      error: z.string().nullable(),
+    }),
+  ).default({}),
 });
 
 export type RefreshStatus = z.infer<typeof refreshStatusSchema>;
@@ -274,4 +283,20 @@ export function makeCtx(sqlite: Database): Ctx {
       web_search: unimplemented("tool.web_search") as Ctx["tool"]["web_search"],
     },
   };
+}
+
+export function refreshEach<Item, Data>(
+  _ctx: Ctx,
+  _key: string,
+  _opts: {
+    items: Item[];
+    itemKey: (item: Item) => string;
+    label: string;
+    timeoutMs?: number;
+    isEmpty?: (data: Data) => boolean;
+    fetch: (item: Item, signal: AbortSignal) => Promise<Data>;
+    save: (item: Item, data: Data) => Promise<void> | void;
+  },
+): Promise<RefreshStatus> {
+  return notAvailable("refreshEach");
 }
